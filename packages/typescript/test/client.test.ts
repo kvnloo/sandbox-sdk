@@ -252,6 +252,24 @@ describe("exec", () => {
   const execPaths = () => agent.requests.map((r) => `${r.method} ${r.path}`);
   const putsFor = () => agent.requests.filter((r) => r.method === "PUT").map((r) => r.path);
 
+  it("rejects with the reason of an already-aborted signal without starting the process", async () => {
+    const reason = new Error("caller gave up");
+    await expect(
+      client().exec({ shell: "true" }, { signal: AbortSignal.abort(reason) }),
+    ).rejects.toBe(reason);
+    expect(putsFor()).toEqual([]);
+  });
+
+  it("does not wait out timeoutMs when the signal is already aborted", async () => {
+    const reason = new Error("caller gave up");
+    const started = Date.now();
+    await expect(
+      client().exec({ shell: "sleep 30" }, { timeoutMs: 5000, signal: AbortSignal.abort(reason) }),
+    ).rejects.toBe(reason);
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(putsFor()).toEqual([]);
+  });
+
   it("runs on the process primitive under one id and deletes the process afterwards", async () => {
     await client().exec({ shell: "true" });
     const [put, output, del] = execPaths();
