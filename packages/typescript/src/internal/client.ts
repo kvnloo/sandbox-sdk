@@ -157,6 +157,10 @@ export class SandboxClient {
       rest.timeoutMs ?? execTimeoutMs(timeoutSeconds, this.timeoutMs),
       rest.signal,
     );
+    if (deadline.signal.aborted) {
+      deadline.clear();
+      throw deadline.signal.reason;
+    }
     const request: RequestOptions = { ...rest, signal: deadline.signal, timeoutMs: undefined };
     const called = Date.now();
     let cleanup = true;
